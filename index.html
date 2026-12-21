@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Ma journée — iPad</title>
+<meta name="claude:search" content="Tableau de bord iPad en trois écrans à faire glisser, façon terminal sombre : journée, marchés et recherche Google. Le premier organise la journée : grande horloge, frise horaire de 6 h à 22 h, cours du jour, deep work, séance de sport et coucher, avec cases à cocher. Planning de la semaine, prochain cours avec compte à rebours et alarmes sonores de réveil et de coucher. Ressemble à un tableau de bord de terminal ou à un planner du quotidien.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c0c0b;--pan:#151513;--line:#2a2925;--ink:#ebe8e1;--dim:#8d897f;--mut:#5e5b54;--acc:#d97757;--cours:#7fa6c9;--sport:#a8b86b;--dw:#d97757;--fix:#c9b48a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "JetBrains Mono",ui-monospace,Menlo,monospace;overflow-x:clip;-webkit-user-select:none;user-select:none;padding:max(18px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left))}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.pan{background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+.lab{color:var(--mut);font-size:13px}
+.lab b{color:var(--acc);font-weight:500}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--dim);font-size:13px;margin-bottom:10px}
+#top .p{color:var(--acc)}
+#top .c{animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+#app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:14px;height:calc(100dvh - 84px);overflow-y:auto}
+#L,#R{gap:14px!important}
+#L,#R{display:flex;flex-direction:column;gap:16px}
+@media (orientation:portrait),(max-width:760px){#app{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header id="top">
+  <span><span class="p">baptiste@ipad</span>:<span style="color:var(--cours)">~</span>$ <span id="cmd">journee --live</span><span class="c">▌</span></span>
+  <span id="tz">Singapour · UTC+8</span>
+</header>
+
+<style>
+#deck{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+#deck::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;padding-right:1px}
+#dots{position:fixed;left:50%;transform:translateX(-50%);bottom:max(4px,env(safe-area-inset-bottom));display:flex;gap:4px}
+#dots button{width:28px;height:20px;display:grid;place-items:center}
+#dots button::after{content:"";width:7px;height:7px;border-radius:50%;background:#3a3833}
+#dots button.on::after{background:var(--acc)}
+</style>
+<div id="deck">
+<main id="app" class="slide">
+<section id="L">
+
+<style>
+#clk{display:flex;align-items:baseline;gap:10px;line-height:1}
+#hm{font-size:clamp(56px,7.5vw,84px);font-weight:800;letter-spacing:-.04em}
+#ss{font-size:28px;color:var(--mut);font-weight:500}
+#date{margin-top:6px;font-size:16px;color:var(--dim)}
+#par{margin-top:4px;font-size:13px;color:var(--mut)}
+</style>
+<div class="pan">
+  <div id="clk"><span id="hm">--:--</span><span id="ss">--</span></div>
+  <div id="date">&nbsp;</div>
+  <div id="par">&nbsp;</div>
+</div>
+
+<style>
+#hero .lab{margin-bottom:6px}
+#nxt{font-size:30px;font-weight:800;line-height:1.1}
+#nsub{color:var(--dim);margin-top:6px}
+#cnt{margin-top:6px;font-size:13px;color:var(--mut)}
+#bar{position:relative;height:30px;margin:12px 0 6px;background:#1d1c19;border-radius:6px;overflow:hidden}
+#bar i{position:absolute;top:6px;bottom:6px;border-radius:3px;opacity:.85}
+#bar u{position:absolute;top:0;bottom:0;left:0;background:rgba(217,119,87,.12);border-right:2px solid var(--acc)}
+#ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--mut)}
+#legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:12px;color:var(--dim)}
+#legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;background:var(--k)}
+</style>
+<div class="pan" id="hero" style="flex:1">
+  <div class="lab" id="hlab">&gt; prochain</div>
+  <div id="nxt">&nbsp;</div>
+  <div id="nsub">&nbsp;</div>
+  <div id="bar"><u id="now"></u></div>
+  <div id="ticks"><span>06h</span><span>10h</span><span>14h</span><span>18h</span><span>22h</span></div>
+  <div id="legend"><span style="--k:var(--cours)">cours</span><span style="--k:var(--dw)">deep work</span><span style="--k:var(--sport)">sport</span><span style="--k:var(--fix)">routine</span></div>
+  <div id="cnt">&nbsp;</div>
+</div>
+
+<style>
+#duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+#duo .big{font-size:18px;font-weight:700;margin-top:6px;line-height:1.25}
+#duo .s{color:var(--dim);font-size:13px;margin-top:4px}
+#alm{flex-wrap:nowrap!important;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+#arm{min-height:44px;padding:0 16px;border:1px solid var(--acc);color:var(--acc);border-radius:8px}
+#arm.on{background:var(--acc);color:#140c08;font-weight:700}
+.ghost{min-height:44px;padding:0 14px;border:1px solid var(--line);color:var(--dim);border-radius:8px}
+</style>
+<div id="duo">
+  <div class="pan"><div class="lab">&gt; prochain cours</div><div class="big" id="pc">&nbsp;</div><div class="s" id="pcs">&nbsp;</div></div>
+  <div class="pan"><div class="lab">&gt; demain</div><div class="big" id="dm">&nbsp;</div><div class="s" id="dms">&nbsp;</div></div>
+</div>
+<div class="pan" id="alm">
+  <div><div class="lab">&gt; alarmes</div><div style="margin-top:4px">réveil <b style="color:var(--acc)">06:00</b> · coucher <b style="color:var(--acc)">22:00</b></div><div class="s lab" id="ex" hidden style="margin-top:4px">&nbsp;</div><div class="s lab" id="ast" style="margin-top:2px">son coupé</div></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="exb" class="ghost" hidden>examens</button><button id="arm">activer le son</button></div>
+</div>
+</section>
+
+<section id="R">
+<style>
+#plan h2{margin:0;font-size:16px;font-weight:700;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#plan h2 em{font-style:normal;color:var(--mut);font-weight:400;font-size:13px}
+#list{margin-top:10px}
+.it{display:grid;grid-template-columns:52px 4px minmax(0,1fr) 44px;gap:12px;align-items:center;width:100%;text-align:left;min-height:44px;padding:3px 4px;border-top:1px solid var(--line);cursor:pointer}
+.it .b{min-height:40px}
+.it .go{color:var(--acc);font-weight:400}
+.it:first-child{border-top:0}
+.it .t{color:var(--dim);font-size:12px;line-height:1.25}
+.it .k{align-self:stretch;border-radius:2px;background:var(--k)}
+.it .n{font-weight:700;line-height:1.25}
+.it .d{color:var(--dim);font-size:12px}
+.it .b{white-space:nowrap;font-size:16px;color:var(--mut);text-align:center}
+.it.ok .n,.it.ok .t{color:var(--mut);text-decoration:line-through}
+.it.ok .b{color:var(--acc)}
+.it.cur{background:rgba(217,119,87,.08);border-radius:6px}
+.it.cur .n::after{content:"  ◂ en cours";color:var(--acc);font-weight:400;font-size:12px}
+</style>
+<div class="pan" id="plan" style="flex:1">
+  <h2><span id="ptitle">Aujourd'hui</span><em id="pmeta"></em></h2>
+  <div id="list"></div>
+</div>
+
+<style>
+#wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:10px;text-align:center}
+#wk div{padding:4px 2px;border-radius:6px;font-size:12px;color:var(--dim)}
+#wk div.td{background:#22201c;color:var(--ink);outline:1px solid var(--acc)}
+#wk b{display:block;font-size:17px;color:inherit}
+#wk i{display:block;width:8px;height:8px;border-radius:50%;margin:6px auto 0;background:#2e2c28}
+#wk s{display:block;text-decoration:none;color:var(--cours);font-size:11px;margin-top:2px}
+</style>
+<div class="pan">
+  <div class="lab" id="wkl">&gt; cette semaine</div>
+  <div id="wk"></div>
+</div>
+</section>
+</main>
+<section class="slide" id="s2">
+<style>
+#mk{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;height:calc(100dvh - 92px)}
+#mk .pan{display:flex;flex-direction:column;padding:12px}
+#mk .w{flex:1;min-height:0}
+@media (orientation:portrait){#mk{grid-template-columns:minmax(0,1fr);grid-template-rows:1.3fr 1fr}}
+</style>
+<div id="mk">
+  <div class="pan"><div class="lab">&gt; graphique · touche un onglet pour changer d'actif</div><div class="w"><div class="tradingview-widget-container" style="height:100%"><div class="tradingview-widget-container__widget" style="height:100%"></div><script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-symbol-overview.js" async>{"symbols": [["Bitcoin", "BITSTAMP:BTCUSD|1D"], ["Or", "OANDA:XAUUSD|1D"], ["Pétrole", "TVC:USOIL|1D"], ["Nvidia", "NASDAQ:NVDA|1D"], ["Anthropic", "NASDAQ:ANT|1D"], ["CAC 40", "EURONEXT:PX1|1D"], ["Nasdaq 100", "NASDAQ:NDX|1D"], ["S&P 500", "SP:SPX|1D"]], "chartOnly": false, "width": "100%", "height": "100%", "locale": "fr", "colorTheme": "dark", "autosize": true, "showVolume": false, "showMA": false, "hideDateRanges": false, "hideMarketStatus": false, "hideSymbolLogo": false, "scalePosition": "right", "scaleMode": "Normal", "fontFamily": "JetBrains Mono, monospace", "fontSize": "10", "noTimeScale": false, "valuesTracking": "1", "changeMode": "price-and-percent", "chartType": "area", "lineWidth": 2, "lineType": 0, "dateRanges": ["1d|1", "5d|5", "1m|30", "3m|60", "12m|1D"], "lineColor": "#d97757", "topColor": "rgba(217,119,87,0.30)", "bottomColor": "rgba(217,119,87,0)", "isTransparent": true, "backgroundColor": "rgba(0,0,0,0)", "gridLineColor": "rgba(255,255,255,0.04)"}</script></div></div></div>
+  <div class="pan"><div class="lab">&gt; cours en direct · TradingView</div><div class="w"><div class="tradingview-widget-container" style="height:100%"><div class="tradingview-widget-container__widget" style="height:100%"></div><script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-market-quotes.js" async>{"width": "100%", "height": "100%", "symbolsGroups": [{"name": "Suivi", "symbols": [{"name": "BITSTAMP:BTCUSD", "displayName": "Bitcoin"}, {"name": "OANDA:XAUUSD", "displayName": "Or · XAUUSD"}, {"name": "TVC:USOIL", "displayName": "Pétrole WTI"}, {"name": "NASDAQ:NVDA", "displayName": "Nvidia"}, {"name": "NASDAQ:ANT", "displayName": "Anthropic"}, {"name": "EURONEXT:PX1", "displayName": "CAC 40"}, {"name": "NASDAQ:NDX", "displayName": "Nasdaq 100"}, {"name": "SP:SPX", "displayName": "S&P 500"}]}], "showSymbolLogo": true, "isTransparent": true, "colorTheme": "dark", "locale": "fr", "backgroundColor": "rgba(0,0,0,0)"}</script></div></div></div>
+</div>
+</section>
+
+<section class="slide" id="s3">
+<style>
+#srch{display:flex;gap:10px;margin:4px 0 16px}
+#srch input{flex:1;font:inherit;font-size:20px;background:var(--pan);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+#srch input:focus{outline:2px solid var(--acc)}
+#srch button{min-height:58px;padding:0 24px;border-radius:10px;background:var(--acc);color:#140c08;font-weight:800;font-size:17px}
+#s3g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+#s3g h3{margin:4px 0 8px;font-size:18px}
+.row3{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.row3 span:last-child{color:var(--dim);white-space:nowrap}
+@media (orientation:portrait){#s3g{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="lab">&gt; recherche google</div>
+<form id="srch" action="https://www.google.com/search" method="get" target="_self"><input id="q" name="q" type="search" placeholder="rechercher sur Google…" autocomplete="off" aria-label="recherche Google"><button>chercher</button></form>
+<div id="s3g">
+  <div class="pan"><div class="lab">&gt; examens</div><h3 id="exh">Aucun examen saisi</h3><div id="exl"></div><button class="ghost" id="exb2" style="margin-top:10px">ajouter ou modifier</button></div>
+  <div class="pan"><div class="lab">&gt; séance du jour</div><h3 id="sph">&nbsp;</h3><div id="spl"></div><button class="ghost" id="spb" style="margin-top:10px">ouvrir la séance</button></div>
+</div>
+<div class="pan" style="margin-top:14px"><div class="lab">&gt; planning des cours · <span id="plst"></span></div>
+<form id="plf" style="display:flex;gap:10px;margin-top:8px"><input id="plin" placeholder="colle ici le bloc PLAN:… du mois" autocomplete="off" aria-label="code du planning" style="flex:1;font:inherit;font-size:16px;background:#0f0f0e;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px"><button class="act" style="min-height:44px;padding:0 18px;border-radius:8px;background:var(--acc);color:#140c08;font-weight:700">importer</button></form></div>
+</section>
+</div>
+<nav id="dots"><button data-s="0" aria-label="Ma journée"></button><button data-s="1" aria-label="Marchés"></button><button data-s="2" aria-label="Recherche"></button></nav>
+
+
+<style>
+#ring{position:fixed;inset:0;background:rgba(12,12,11,.96);display:none;flex-direction:column;align-items:center;justify-content:center;gap:24px;z-index:9;text-align:center}
+#ring.on{display:flex}
+#ring h1{margin:0;font-size:clamp(56px,10vw,110px);color:var(--acc);line-height:1}
+#ring p{margin:0;color:var(--dim)}
+#stop{min-height:56px;padding:0 32px;border-radius:10px;background:var(--acc);color:#140c08;font-weight:800;font-size:18px}
+</style>
+<div id="ring"><h1 id="rt">RÉVEIL</h1><p id="rs"></p><button id="stop">arrêter</button></div>
+
+<style>
+#sheet{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:8;padding:20px}
+#sheet.on{display:flex}
+#card{background:var(--pan);border:1px solid var(--line);border-radius:12px;width:min(620px,100%);max-height:90dvh;overflow:auto;padding:20px 22px}
+#card h3{margin:0 0 4px;font-size:22px}
+#card .x{float:right;min-height:44px;min-width:44px;color:var(--dim);font-size:20px}
+#card table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}
+#card td{padding:7px 4px;border-top:1px solid var(--line);vertical-align:middle}
+#card td.s{color:var(--dim);white-space:nowrap}
+#card input{font:inherit;font-size:16px;background:#0f0f0e;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px;width:100%}
+#card input:focus{outline:2px solid var(--acc)}
+#card .kg{width:84px}
+#card .rm{color:var(--mut);min-width:36px;min-height:36px}
+#card form{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+#card form input{flex:1 1 160px}
+#card .act{min-height:44px;padding:0 18px;border-radius:8px;background:var(--acc);color:#140c08;font-weight:700}
+#tm{font-size:clamp(56px,12vw,96px);font-weight:800;text-align:center;margin:18px 0 6px;letter-spacing:-.03em}
+#tmb{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#tmp{height:6px;background:#2a2925;border-radius:3px;overflow:hidden;margin-top:14px}
+#tmp i{display:block;height:100%;background:var(--acc)}
+#night{position:fixed;inset:0;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:7;color:#6b2316;text-align:center}
+#night.on{display:flex}
+#nhm{font-size:clamp(90px,18vw,180px);font-weight:800;letter-spacing:-.04em;line-height:1}
+#night p{margin:0;font-size:15px;color:#4a1a10}
+</style>
+<div id="sheet"><div id="card"></div></div>
+<div id="night"><div id="nhm">--:--</div><p id="nsx">réveil 06:00</p><p>touche l'écran pour 1 min d'affichage normal</p></div>
+
+<script>
+{
+const TZ = "Asia/Singapore", TURN = 4;
+const SPLIT = {1:"Push",2:"Pull",3:"Legs",4:"Push",5:"Pull",6:"Legs",0:null};
+const MUS = {Push:"pecs · épaules · triceps",Pull:"dos · biceps",Legs:"jambes"};
+// Cours ESSEC Asie-Pacifique, janvier 2027, heure de Singapour
+const N = {ES:["Espagnol LV2","LGES-11260"],ST:["Statistics","IDSS-11212"],LE:["Intro to Legal Questions","DEVD-11111"],PB:["Productive Behaviour","MGTP-11111"],CS:["Communication Skills","LGAN-11210"],FM:["Financial Mathematics","FING-11200"],MI:["Microeconomics for Biz","ECOI-11110"],EN:["Initiation à l'entrepreneuriat","MGTE-11214"],ZH:["Chinois LV3","LGCH-11261"],PY:["Programming with Python","IDSI-11215"],FA:["Financial Accounting 2","CPTC-11213"]};
+// Le planning n'est pas dans la page : il est chargé sur l'appareil (lien # ou import), jamais envoyé en ligne
+const dec = t => { t=t.trim().replace(/^PLAN:/,""); try { return JSON.parse(t); } catch(e) {} return JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g,"+").replace(/_/g,"/"))))); };
+let C = {};
+try { C = JSON.parse(localStorage.getItem("journee-plan")) || {}; } catch(e) {}
+try { const h = location.hash.match(/p=([\w-]+)/)?.[1];
+  if (h && h !== localStorage.getItem("journee-plan-hash")) { C = dec(h); localStorage.setItem("journee-plan",JSON.stringify(C)); localStorage.setItem("journee-plan-hash",h); }
+} catch(e) {}
+const $ = id => document.getElementById(id);
+const esc = x => String(x).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const PROG = {
+ Push:[["Développé couché","4 × 6–8"],["Développé incliné haltères","3 × 8–10"],["Développé militaire","3 × 8"],["Élévations latérales","4 × 12–15"],["Dips","3 × 10"],["Extension triceps poulie","3 × 12"]],
+ Pull:[["Tractions","4 × 6–10"],["Rowing barre","4 × 8"],["Tirage horizontal","3 × 10"],["Face pull","3 × 15"],["Curl barre","3 × 10"],["Curl marteau","3 × 12"]],
+ Legs:[["Squat","4 × 6–8"],["Soulevé de terre roumain","3 × 8"],["Presse","3 × 10"],["Leg curl","3 × 12"],["Fentes","3 × 10 / jambe"],["Mollets debout","4 × 15"]]};
+const pad = n => String(n).padStart(2,"0");
+const m = s => +s.slice(0,2)*60 + +s.slice(3);
+const hhmm = x => pad(Math.floor(x/60)%24)+":"+pad(x%60);
+const dur = x => x>=60 ? Math.floor(x/60)+" h"+(x%60?" "+pad(x%60):"") : x+" min";
+const fmt = new Intl.DateTimeFormat("en-GB",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});
+const sg = d => { const p={}; for (const x of fmt.formatToParts(d)) p[x.type]=+x.value; return p; };
+const kOf = (y,mo,d) => y+"-"+pad(mo)+"-"+pad(d);
+const shift = (k,n) => { const d=new Date(k+"T12:00:00Z"); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); };
+const wd = k => new Date(k+"T12:00:00Z").getUTCDay();
+const say = (k,o) => new Intl.DateTimeFormat("fr-FR",{timeZone:"UTC",...o}).format(new Date(k+"T12:00:00Z"));
+
+// Construit la journée : cours fixes, puis deep work, repas, sport autour
+function plan(k){
+  const split = SPLIT[wd(k)], cs = (C[k]||[]).map(([a,b,c,r]) => ({id:"c"+a,ty:"cours",s:m(a),e:m(b),n:N[c][0],d:N[c][1]+" · "+r}));
+  const busy = cs.map(c => [c.s-10,c.e+10]), out = [...cs];
+  cs.forEach((c,j) => { if (!j || cs[j-1].e < c.s-10) c.d += " · départ "+hhmm(c.s-8); });
+  const free = (a,b) => !busy.some(([x,y]) => a<y && b>x);
+  const put = (id,ty,n,d,len,from,to,min=len) => {
+    const starts = [from,...busy.map(b=>b[1])].filter(t=>t>=from).sort((a,b)=>a-b);
+    for (const L of [len,min]) for (const t of starts) if (t+L<=to && free(t,t+L)) { busy.push([t,t+L+10]); out.push({id,ty,n,d:d.replace("{L}",dur(L)),s:t,e:t+L}); return true; }
+    return false; };
+  const am = cs.some(c=>c.s<720) ? 60 : 120;
+  put("dw1","dw","Deep work","{L} · matin",am,390,720,45) || put("dw1","dw","Deep work","{L}",am,390,1290,45);
+  put("dej","fix","Déjeuner","{L}",45,690,870,30);
+  if (split) put("sport","sport","Sport · "+split,MUS[split]+" · {L}",75,1020,1260) || put("sport","sport","Sport · "+split,MUS[split]+" · {L}",75,390,1290,60);
+  put("din","fix","Dîner","{L}",45,1110,1275,30);
+  put("dw2","dw","Deep work","{L}",120,780,1275,60) || put("dw2","dw","Deep work","{L}",120,390,1275,45);
+  out.push({id:"reveil",ty:"fix",n:"Réveil",d:"lumière, eau, pas d'écran 15 min",s:360,e:375},
+           {id:"off",ty:"fix",n:"Écrans off",d:"préparer le sac de demain",s:1290,e:1320},
+           {id:"coucher",ty:"fix",n:"Coucher",d:"au lit avant 22:00",s:1320,e:1330});
+  const ex = examSoon(k);
+  if (ex) out.filter(i=>i.ty==="dw").forEach(i => { i.n = "Révision · "+ex.n; i.d += " · examen J-"+ex.j; });
+  return {k,split,cs,ex,items:out.sort((a,b)=>a.s-b.s)};
+}
+
+let S = {done:{},log:{}};
+try { S = JSON.parse(localStorage.getItem("journee-ipad")) || S; } catch(e) {}
+S = Object.assign({done:{},log:{},dw:{},run:null,lifts:{},prog:null,exams:[]}, S);
+S.prog = S.prog || JSON.parse(JSON.stringify(PROG));
+const save = () => { try { localStorage.setItem("journee-ipad",JSON.stringify(S)); } catch(e) {} };
+const done = k => S.done[k] || [];
+const daysBetween = (a,b) => Math.round((new Date(b+"T12:00:00Z")-new Date(a+"T12:00:00Z"))/864e5);
+function examSoon(k){ const l = S.exams.map(e=>({...e,j:daysBetween(k,e.d)})).filter(e=>e.j>=1&&e.j<=7).sort((a,b)=>a.j-b.j); return l[0]; }
+const secs = (k,id) => (S.dw[k]?.[id]||0) + (S.run && S.run.k===k && S.run.id===id ? (Date.now()-S.run.t0)/1000 : 0);
+const clockOf = x => { x=Math.floor(x); return (x>=3600?Math.floor(x/3600)+":":"")+pad(Math.floor(x/60)%60)+":"+pad(x%60); };
+
+let cur = null, ctx = null, audio = null, fired = {}, nightOff = 0, sheet = null;
+
+function nextCourse(k,mins){
+  for (const d of Object.keys(C).sort()) { if (d<k) continue;
+    for (const [a,b,c,r] of C[d]) if (d>k || m(a)>mins) return {d,a,b,c,r}; }
+  return null; }
+
+function render(){
+  const p = sg(new Date()), real = kOf(p.year,p.month,p.day), mins = p.hour*60+p.minute;
+  const k = p.hour<TURN ? shift(real,-1) : real, nowM = p.hour<TURN ? mins+1440 : mins;
+  $("hm").textContent = pad(p.hour)+":"+pad(p.minute); $("ss").textContent = pad(p.second);
+  $("nhm").textContent = pad(p.hour)+":"+pad(p.minute);
+  const night = (p.hour>=22 || p.hour<6) && Date.now()>nightOff && !$("ring").classList.contains("on") && !$("sheet").classList.contains("on");
+  $("night").classList.toggle("on",night);
+  if (sheet==="dw") drawTimer();
+  if (ctx?.min === mins && ctx?.k === k) return;
+  const P = plan(k), D = done(k); ctx = {k,min:mins};
+
+  // Minuteur atteint : la séance se coche toute seule
+  for (const i of P.items) if (i.ty==="dw" && !D.includes(i.id) && secs(k,i.id) >= (i.e-i.s)*60) { if (S.run?.id===i.id && S.run.k===k) S.run=null; (S.dw[k] ??= {})[i.id]=(i.e-i.s)*60; D.push(i.id); S.done = {[k]:D}; S.log[k]=D.length/P.items.length; save(); }
+
+  $("date").textContent = say(real,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  $("par").textContent = "Paris " + new Intl.DateTimeFormat("fr-FR",{timeZone:"Europe/Paris",hour:"2-digit",minute:"2-digit"}).format(new Date());
+
+  const open = P.items.filter(i=>!D.includes(i.id) && i.e>nowM);
+  const now = open.find(i=>i.s<=nowM), nx = now || open[0];
+  $("hlab").innerHTML = now ? "&gt; <b>maintenant</b>" : "&gt; prochain";
+  $("nxt").textContent = nx ? nx.n : "Journée bouclée";
+  $("nsub").textContent = nx ? hhmm(nx.s)+" → "+hhmm(nx.e)+" · "+(now ? "reste "+dur(nx.e-nowM) : "dans "+dur(Math.max(0,nx.s-nowM))) : "tout est coché";
+  const tot = P.items.length; $("cnt").textContent = D.length+"/"+tot+" faits · "+P.cs.length+" cours · "+(P.split ? "séance "+P.split : "repos");
+
+  const pos = x => Math.max(0,Math.min(100,(x-360)/960*100));
+  const bar = $("bar"); bar.querySelectorAll("i").forEach(e=>e.remove());
+  bar.insertAdjacentHTML("beforeend",P.items.map(i=>`<i style="left:${pos(i.s)}%;width:${Math.max(.6,pos(i.e)-pos(i.s))}%;background:var(--${i.ty})"></i>`).join(""));
+  $("now").style.width = pos(nowM)+"%";
+
+  $("ptitle").textContent = "Aujourd'hui · "+say(k,{weekday:"short",day:"numeric",month:"short"});
+  $("pmeta").textContent = P.cs.length ? "cours "+(P.cs.some(c=>c.s<720)?"le matin":"l'aprèm") : "pas de cours";
+  cur = P;
+  $("list").innerHTML = P.items.map(i => { const ok=D.includes(i.id), on=!ok && i.s<=nowM && i.e>nowM, t=i.ty==="dw"?secs(k,i.id):0;
+    const d = i.ty==="dw" && t>0 ? clockOf(t)+" / "+dur(i.e-i.s)+(S.run?.id===i.id&&S.run.k===k?" · ● en route":"") : i.d;
+    return `<div class="it${ok?" ok":""}${on?" cur":""}" data-id="${i.id}" style="--k:var(--${i.ty})" role="button" tabindex="0"><span class="t">${hhmm(i.s)}<br>${hhmm(i.e)}</span><span class="k"></span><span><span class="n">${esc(i.n)}${i.ty==="dw"||i.id==="sport"?' <span class="go">›</span>':""}</span><br><span class="d">${esc(d)}</span></span><button class="b" aria-pressed="${ok}" aria-label="cocher">${ok?"[x]":"[ ]"}</button></div>`; }).join("");
+
+  const nc = nextCourse(k,nowM);
+  if (nc) { const days = daysBetween(k,nc.d);
+    $("pc").textContent = N[nc.c][0];
+    $("pcs").textContent = (days===0 ? "aujourd'hui" : days===1 ? "demain" : say(nc.d,{weekday:"short",day:"numeric",month:"short"})+" · dans "+days+" j")+" · "+nc.a+"–"+nc.b+" · "+nc.r+" · départ "+hhmm(m(nc.a)-8);
+  } else { $("pc").textContent = "Rien de prévu"; $("pcs").textContent = "planning du mois à ajouter"; }
+
+  const T = plan(shift(k,1));
+  $("dm").textContent = T.split ? "Séance "+T.split : "Repos";
+  $("dms").textContent = "réveil 06:00 · "+(T.cs.length ? T.cs.length+" cours, 1er à "+hhmm(T.cs[0].s) : "pas de cours");
+
+  const mon = shift(k,-((wd(k)+6)%7)); let wdw = 0;
+  $("wk").innerHTML = Array.from({length:7},(_,j)=>{ const d=shift(mon,j), sp=SPLIT[wd(d)], n=(C[d]||[]).length, sh=d===k ? D.length/tot : S.log[d]||0;
+    wdw += secs(d,"dw1")+secs(d,"dw2");
+    return `<div class="${d===k?"td":""}">${say(d,{weekday:"narrow"})}<b>${+d.slice(8)}</b>${sp||"repos"}<s>${n?n+" cours":"&nbsp;"}</s><i style="${sh>0&&d<=k?`background:rgba(217,119,87,${.3+.7*sh})`:""}"></i></div>`; }).join("");
+  $("wkl").innerHTML = "&gt; cette semaine · push / pull / legs · deep work <b>"+dur(Math.floor(wdw/60))+"</b>";
+
+  const ex = S.exams.map(e=>({...e,j:daysBetween(k,e.d)})).filter(e=>e.j>=0).sort((a,b)=>a.j-b.j).slice(0,3);
+  $("ex").textContent = ex.length ? "examens : "+ex.map(e=>e.n+" "+(e.j?"J-"+e.j:"aujourd'hui")).join(" · ") : "examens : aucun saisi";
+
+  for (const [h,t,s] of [[360,"RÉVEIL","Bonne journée. Premier bloc : "+(P.items.find(i=>i.ty!=="fix")?.n||"repos")],[1320,"COUCHER","Écrans rangés, au lit."]]) {
+    const id = k+h; if (mins===h && !fired[id]) { fired[id]=1; ring(t,s); } }
+}
+
+function ring(t,s){
+  $("rt").textContent = t; $("rs").textContent = s; $("ring").classList.add("on");
+  if (!audio) return; let n=0;
+  const beep = () => { if (!$("ring").classList.contains("on") || n++>40) return;
+    const o=audio.createOscillator(), g=audio.createGain(); o.frequency.value = n%2 ? 880 : 660; g.gain.setValueAtTime(.25,audio.currentTime); g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.6);
+    o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime+.6); setTimeout(beep,900); };
+  beep();
+}
+
+function toggle(id){ const D=new Set(done(cur.k)); D.has(id)?D.delete(id):D.add(id);
+  S.done = {[cur.k]:[...D]}; S.log[cur.k] = D.size/cur.items.length;
+  S.log = Object.fromEntries(Object.entries(S.log).slice(-60)); save(); ctx=null; render(); }
+
+const open = (kind,html) => { sheet = kind; $("card").innerHTML = '<button class="x" data-a="close" aria-label="fermer">×</button>'+html; $("sheet").classList.add("on"); };
+const close = () => { sheet = null; $("sheet").classList.remove("on"); ctx=null; render(); render3(); };
+
+// Minuteur de deep work
+let dwItem = null;
+function openDw(i){ dwItem = i; open("dw",`<div class="lab">&gt; ${hhmm(i.s)} → ${hhmm(i.e)}</div><h3>${esc(i.n)}</h3><div class="lab">objectif ${dur(i.e-i.s)} · téléphone dans une autre pièce</div><div id="tm">00:00</div><div id="tmp"><i></i></div><div id="tmb" style="margin-top:16px"><button class="act" data-a="go">démarrer</button><button class="ghost" data-a="reset">remettre à zéro</button></div>`); drawTimer(); }
+function drawTimer(){ if (!dwItem || !$("tm")) return; const t=secs(cur.k,dwItem.id), goal=(dwItem.e-dwItem.s)*60, run=S.run?.id===dwItem.id&&S.run.k===cur.k;
+  $("tm").textContent = clockOf(t); $("tmp").firstChild.style.width = Math.min(100,t/goal*100)+"%";
+  const b=$("card").querySelector('[data-a="go"]'); if (b) b.textContent = run ? "pause" : t>0 ? "reprendre" : "démarrer"; }
+function stopRun(){ if (!S.run) return; const r=S.run; (S.dw[r.k] ??= {})[r.id] = (S.dw[r.k][r.id]||0) + (Date.now()-r.t0)/1000; S.run=null; }
+
+// Séance de sport
+function openSport(){ const sp=cur.split, L=S.prog[sp]||[];
+  open("sport",`<div class="lab">&gt; séance du jour</div><h3>${sp} · ${MUS[sp]}</h3><div class="lab">programme type, modifiable · charge notée = dernière série de travail</div>
+  <table>${L.map(([n,r],j)=>{ const h=S.lifts[n]||[], last=h.find(x=>x.d!==cur.k), now=h.find(x=>x.d===cur.k);
+    return `<tr><td>${esc(n)}<br><span class="lab">${last?"dernière fois "+last.kg+" kg · "+say(last.d,{day:"numeric",month:"short"}):"pas encore de charge"}</span></td><td class="s">${esc(r)}</td><td><input class="kg" type="number" inputmode="decimal" id="kg${j}" data-n="${esc(n)}" placeholder="kg" value="${now?now.kg:""}" aria-label="charge ${esc(n)}"></td><td><button class="rm" data-a="rm" data-j="${j}" aria-label="retirer">×</button></td></tr>`; }).join("")}</table>
+  <form id="addx"><input id="xn" placeholder="exercice" aria-label="nouvel exercice"><input id="xr" placeholder="séries × reps" aria-label="séries et répétitions" style="flex:0 1 140px"><button class="act">ajouter</button></form>`); }
+
+// Examens
+function openExams(){ const L=[...S.exams].sort((a,b)=>a.d<b.d?-1:1);
+  open("ex",`<div class="lab">&gt; examens</div><h3>Dates d'examen</h3><div class="lab">7 jours avant, les blocs de deep work deviennent des révisions de la matière la plus proche</div>
+  <table>${L.length?L.map(e=>`<tr><td>${esc(e.n)}</td><td class="s">${say(e.d,{weekday:"short",day:"numeric",month:"short"})}</td><td><button class="rm" data-a="rmx" data-d="${esc(e.d)}" data-n="${esc(e.n)}" aria-label="retirer">×</button></td></tr>`).join(""):'<tr><td class="s">aucun examen saisi</td></tr>'}</table>
+  <form id="addex"><input id="en" placeholder="matière" aria-label="matière"><input id="ed" type="date" aria-label="date" style="flex:0 1 170px"><button class="act">ajouter</button></form>`); }
+
+$("list").addEventListener("click", e => { const r=e.target.closest(".it"); if (!r||!cur) return;
+  const i=cur.items.find(x=>x.id===r.dataset.id); if (!i) return;
+  if (e.target.closest(".b")) return toggle(i.id);
+  if (i.ty==="dw") return openDw(i);
+  if (i.id==="sport") return openSport();
+  toggle(i.id); });
+$("list").addEventListener("keydown", e => { if (e.key==="Enter" && e.target.classList.contains("it")) e.target.click(); });
+
+$("card").addEventListener("click", e => { const b=e.target.closest("[data-a]"); if (!b) return; const a=b.dataset.a;
+  if (a==="close") return close();
+  if (a==="go") { if (S.run?.id===dwItem.id) stopRun(); else { stopRun(); S.run={k:cur.k,id:dwItem.id,t0:Date.now()}; } save(); drawTimer(); }
+  if (a==="reset") { if (S.run?.id===dwItem.id) S.run=null; if (S.dw[cur.k]) S.dw[cur.k][dwItem.id]=0; save(); drawTimer(); }
+  if (a==="rm") { S.prog[cur.split].splice(+b.dataset.j,1); save(); openSport(); }
+  if (a==="rmx") { S.exams = S.exams.filter(x=>!(x.d===b.dataset.d&&x.n===b.dataset.n)); save(); openExams(); } });
+$("card").addEventListener("change", e => { const t=e.target; if (!t.classList.contains("kg")) return; const n=t.dataset.n, kg=parseFloat(t.value);
+  const h=(S.lifts[n]||[]).filter(x=>x.d!==cur.k); if (kg>0) h.unshift({d:cur.k,kg}); S.lifts[n]=h.slice(0,8); save(); });
+$("card").addEventListener("submit", e => { e.preventDefault();
+  if (e.target.id==="addx") { const n=$("xn").value.trim(); if (!n) return; S.prog[cur.split].push([n,$("xr").value.trim()||"3 × 10"]); save(); openSport(); }
+  if (e.target.id==="addex") { const n=$("en").value.trim(), d=$("ed").value; if (!n||!d) return; S.exams.push({n,d}); save(); openExams(); } });
+$("sheet").addEventListener("click", e => { if (e.target.id==="sheet") close(); });
+$("exb").addEventListener("click", openExams);
+$("night").addEventListener("click", () => { nightOff = Date.now()+60000; $("night").classList.remove("on"); });
+
+$("arm").addEventListener("click", async () => {
+  try { audio = audio || new (window.AudioContext||window.webkitAudioContext)(); await audio.resume();
+    const o=audio.createOscillator(), g=audio.createGain(); g.gain.value=.08; o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime+.15);
+    $("arm").classList.add("on"); $("arm").textContent="son activé"; $("ast").textContent="l'iPad doit rester allumé sur cette page";
+    try { await navigator.wakeLock?.request("screen"); } catch(e) {}
+  } catch(e) { $("ast").textContent="son refusé par le navigateur"; } });
+$("stop").addEventListener("click", () => $("ring").classList.remove("on"));
+
+render(); setInterval(render,1000);
+// Écrans 2 et 3 : glisser, points, retour auto à l'écran 1
+const deck=$("deck"), dots=[...$("dots").children], CMD=["journee --live","marches --live","google"];
+let idle=Date.now();
+const slideIdx = () => Math.round(deck.scrollLeft/deck.clientWidth);
+const go = n => deck.scrollTo({left:n*deck.clientWidth,behavior:"smooth"});
+deck.addEventListener("scroll", () => { const n=slideIdx(); dots.forEach((d,j)=>d.classList.toggle("on",j===n)); $("cmd").textContent=CMD[n]||""; }, {passive:true});
+dots.forEach((d,j)=>d.addEventListener("click",()=>go(j))); dots[0].classList.add("on");
+for (const ev of ["pointerdown","touchstart","keydown","scroll"]) addEventListener(ev,()=>idle=Date.now(),{passive:true,capture:true});
+setInterval(() => { if (Date.now()-idle>60000 && slideIdx()!==0 && !sheet && document.activeElement!==$("q")) go(0); }, 5000);
+addEventListener("resize", () => deck.scrollTo({left:slideIdx()*deck.clientWidth}));
+$("exb2").addEventListener("click", openExams);
+$("spb").addEventListener("click", () => cur?.split ? openSport() : null);
+function render3(){ if (!cur) return; const k=cur.k;
+  const ex=S.exams.map(e=>({...e,j:daysBetween(k,e.d)})).filter(e=>e.j>=0).sort((a,b)=>a.j-b.j);
+  $("exh").textContent = ex.length ? ex[0].n+" · "+(ex[0].j?"J-"+ex[0].j:"aujourd'hui") : "Aucun examen saisi";
+  $("exl").innerHTML = ex.slice(0,5).map(e=>`<div class="row3"><span>${esc(e.n)}</span><span>${say(e.d,{weekday:"short",day:"numeric",month:"short"})}</span></div>`).join("");
+  const sp=cur.split; $("sph").textContent = sp ? sp+" · "+MUS[sp] : "Repos aujourd'hui"; $("spb").hidden=!sp;
+  $("spl").innerHTML = sp ? (S.prog[sp]||[]).map(([n,r])=>{ const l=(S.lifts[n]||[])[0]; return `<div class="row3"><span>${esc(n)} <span class="lab">${esc(r)}</span></span><span>${l?l.kg+" kg":"–"}</span></div>`; }).join("") : ""; }
+setInterval(render3,2000);
+render3();
+const plState = () => { const d=Object.keys(C).sort(); $("plst").textContent = d.length ? d.length+" jours de cours, du "+say(d[0],{day:"numeric",month:"short"})+" au "+say(d.at(-1),{day:"numeric",month:"short"}) : "aucun planning chargé"; };
+plState();
+$("plf").addEventListener("submit", e => { e.preventDefault(); try { const n=dec($("plin").value); if (typeof n!=="object") throw 0;
+  Object.assign(C,n); try { localStorage.setItem("journee-plan",JSON.stringify(C)); } catch(x) {} $("plin").value=""; plState(); ctx=null; render(); render3(); $("plst").textContent+=" · importé"; }
+  catch(x) { $("plst").textContent="code illisible, recopie le bloc en entier"; } });
+
+}
+</script>
+</body>
+</html>
